@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard | UniStay</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --secondary: #8b5cf6;
+      --accent: #ec4899;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --dark: #0f172a;
+      --darker: #020617;
+      --light: #f8fafc;
+      --gray: #64748b;
+      --light-gray: #e2e8f0;
+      --card-bg: #1e293b;
+      --sidebar-bg: #0f172a;
+      --border-radius: 16px;
+      --border-radius-sm: 10px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      --shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.3);
+      --transition: all 0.3s ease;
+      --gradient: linear-gradient(135deg, var(--primary), var(--secondary));
+    }
+
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--darker);
+      color: var(--light);
+      min-height: 100vh;
+      display: flex;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
+      z-index: -1;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--sidebar-bg);
+      padding: 30px 20px;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      position: fixed;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .logo-icon {
+      color: var(--primary);
+      font-size: 2rem;
+    }
+
+    .logo-text {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 1.5rem;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .nav-menu {
+      list-style: none;
+      margin-bottom: 40px;
+    }
+
+    .nav-item {
+      margin-bottom: 8px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      color: var(--gray);
+      text-decoration: none;
+      border-radius: var(--border-radius-sm);
+      transition: var(--transition);
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--light);
+    }
+
+    .nav-link i {
+      width: 20px;
+      text-align: center;
+    }
+
+    .nav-count {
+      margin-left: auto;
+      background: var(--primary);
+      color: white;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .user-profile {
+      margin-top: auto;
+      padding: 20px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: var(--border-radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-avatar {
+      width: 45px;
+      height: 45px;
+      background: var(--gradient);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 1.2rem;
+    }
+
+    .user-info h4 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .user-info p {
+      font-size: 0.85rem;
+      color: var(--gray);
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      margin-left: 260px;
+      padding: 30px;
+      overflow-y: auto;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .header-left h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    .header-left p {
+      color: var(--gray);
+      font-size: 0.95rem;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logout-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .time-display {
+      color: var(--gray);
+      font-size: 0.9rem;
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: var(--border-radius-sm);
+    }
+
+    /* Stats Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: var(--border-radius);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      transition: var(--transition);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(99, 102, 241, 0.2);
+    }
+
+    .stat-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .stat-icon.listings { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+    .stat-icon.pending { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+    .stat-icon.banned { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+    .stat-icon.owners { background: rgba(236, 72, 153, 0.1); color: var(--accent); }
+
+    .stat-info h3 {
+      font-size: 2rem;
+      margin-bottom: 5px;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .stat-info p {
+      color: var(--gray);
+      font-size: 0.9rem;
+    }
+
+    /* Content Sections */
+    .content-section {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      padding: 30px;
+      margin-bottom: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .section-header h2 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-header h2 i {
+      color: var(--primary);
+    }
+
+    .filter-options {
+      display: flex;
+      gap: 10px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--gray);
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: var(--transition);
+    }
+
+    .filter-btn.active {
+      background: rgba(99, 102, 241, 0.2);
+      color: var(--primary);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    /* Listings Grid */
+    .listings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 20px;
+    }
+
+    .listing-card {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--border-radius);
+      padding: 25px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: var(--transition);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .listing-card:hover {
+      border-color: rgba(99, 102, 255, 0.3);
+      transform: translateY(-3px);
+    }
+
+    .listing-card.expanded {
+      border-color: var(--primary);
+    }
+
+    .listing-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 15px;
+    }
+
+    .listing-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin-bottom: 5px;
+    }
+
+    .listing-price {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .status-pending { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+    .status-approved { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+    .status-rejected { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+
+    .listing-details {
+      color: var(--gray);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+
+    .listing-details.expanded {
+      max-height: 1000px;
+      margin-top: 20px;
+    }
+
+    .listing-details p {
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .listing-details i {
+      width: 16px;
+      color: var(--primary);
+    }
+
+    /* Image Gallery inside listing details */
+    .listing-images {
+      margin-top: 15px;
+    }
+
+    .listing-image-main img {
+      width: 100%;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .listing-image-main img:hover {
+      opacity: 0.9;
+    }
+
+    .listing-thumbnails {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .listing-thumbnails img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: var(--transition);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .listing-thumbnails img:hover {
+      transform: scale(1.05);
+      border-color: var(--primary);
+    }
+
+    .thumbnail-more {
+      width: 60px;
+      height: 60px;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: bold;
+      transition: var(--transition);
+    }
+
+    .thumbnail-more:hover {
+      background: rgba(0, 0, 0, 0.7);
+    }
+
+    .listing-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .listing-actions.show {
+      opacity: 1;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition);
+    }
+
+    .approve-btn {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .approve-btn:hover {
+      background: rgba(16, 185, 129, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .reject-btn {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .reject-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .unreject-btn {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .unreject-btn:hover {
+      background: rgba(245, 158, 11, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Owners Table */
+    .owners-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    .owners-table thead {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .owners-table th {
+      padding: 15px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--gray);
+      font-size: 0.9rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .owners-table td {
+      padding: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.95rem;
+    }
+
+    .owners-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .owner-status {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .status-active { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+    .status-banned { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+
+    .owner-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ban-btn, .unban-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: var(--transition);
+    }
+
+    .ban-btn {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .ban-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .unban-btn {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .unban-btn:hover {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    /* Analytics Section */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .chart-container {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--border-radius);
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .chart-title {
+      font-size: 1.1rem;
+      margin-bottom: 15px;
+      color: var(--light);
+      font-weight: 600;
+    }
+
+    .chart-placeholder {
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray);
+      font-size: 0.9rem;
+    }
+
+    /* Modals */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      padding: 40px;
+      max-width: 500px;
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .modal-header h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-header p {
+      color: var(--gray);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 15px;
+      margin-top: 30px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1rem;
+      transition: var(--transition);
+    }
+
+    .modal-confirm {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .modal-confirm:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .modal-cancel {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--gray);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-cancel:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Image Viewer Modal (specific styles) */
+    .image-viewer-modal .modal-content {
+      background: transparent;
+      padding: 0;
+      max-width: 90vw;
+      width: auto;
+    }
+
+    .image-viewer-container {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .image-viewer-container img {
+      max-width: 90vw;
+      max-height: 85vh;
+      object-fit: contain;
+      border-radius: var(--border-radius-sm);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .image-viewer-close {
+      position: absolute;
+      top: -40px;
+      right: -40px;
+      background: rgba(0, 0, 0, 0.6);
+      color: white;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .image-viewer-close:hover {
+      background: var(--danger);
+    }
+
+    .image-viewer-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0, 0, 0, 0.6);
+      color: white;
+      border: none;
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .image-viewer-nav:hover {
+      background: var(--primary);
+    }
+
+    .image-viewer-nav.prev {
+      left: 20px;
+    }
+
+    .image-viewer-nav.next {
+      right: 20px;
+    }
+
+    /* Loading Animation */
+    .loading {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .loading.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      border-top-color: var(--primary);
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .sidebar {
+        width: 220px;
+      }
+      .main-content {
+        margin-left: 220px;
+      }
+    }
+
+    @media (max-width: 992px) {
+      .sidebar {
+        width: 80px;
+        padding: 20px 10px;
+      }
+      .logo-text, .nav-link span, .user-info, .nav-count {
+        display: none;
+      }
+      .logo {
+        justify-content: center;
+        margin-bottom: 30px;
+      }
+      .main-content {
+        margin-left: 80px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        padding: 20px;
+      }
+      .listings-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+      }
+      .header-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .listing-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Loading Overlay -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Loading Dashboard...</div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-icon"><i class="fas fa-user-shield"></i></div>
+      <div class="logo-text">UniStay Admin</div>
+    </div>
+
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a href="#dashboard" class="nav-link active" data-section="listings">
+          <i class="fas fa-tachometer-alt"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#listings" class="nav-link" data-section="listings">
+          <i class="fas fa-home"></i>
+          <span>Property Listings</span>
+          <span class="nav-count" id="pendingCount">0</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#owners" class="nav-link" data-section="owners">
+          <i class="fas fa-user-tie"></i>
+          <span>Property Owners</span>
+          <span class="nav-count" id="bannedCount">0</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#analytics" class="nav-link" data-section="analytics">
+          <i class="fas fa-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#activity" class="nav-link" data-section="activity">
+          <i class="fas fa-history"></i>
+          <span>Activity Log</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="user-profile">
+      <div class="user-avatar" id="userAvatar">AD</div>
+      <div class="user-info">
+        <h4 id="adminName">Admin User</h4>
+        <p>Administrator</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <h1 id="greeting">Good morning, Admin</h1>
+        <p id="currentDate">Monday, January 15, 2024</p>
+      </div>
+      <div class="header-right">
+        <div class="time-display" id="currentTime">12:00 PM</div>
+        <button class="logout-btn" id="logoutBtn">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon listings">
+          <i class="fas fa-home"></i>
+        </div>
+        <div class="stat-info">
+          <h3 id="totalListings">0</h3>
+          <p>Total Listings</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon pending">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-info">
+          <h3 id="pendingListings">0</h3>
+          <p>Pending Review</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon banned">
+          <i class="fas fa-ban"></i>
+        </div>
+        <div class="stat-info">
+          <h3 id="bannedOwners">0</h3>
+          <p>Banned Owners</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon owners">
+          <i class="fas fa-user-tie"></i>
+        </div>
+        <div class="stat-info">
+          <h3 id="totalOwners">0</h3>
+          <p>Total Owners</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Listings Section -->
+    <div class="content-section" id="listingsSection">
+      <div class="section-header">
+        <h2><i class="fas fa-home"></i> Property Listings</h2>
+        <div class="filter-options">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="pending">Pending</button>
+          <button class="filter-btn" data-filter="approved">Approved</button>
+          <button class="filter-btn" data-filter="rejected">Rejected</button>
+        </div>
+      </div>
+      <div class="listings-grid" id="listingsGrid"></div>
+    </div>
+
+    <!-- Owners Section -->
+    <div class="content-section" id="ownersSection">
+      <div class="section-header">
+        <h2><i class="fas fa-user-tie"></i> Property Owners</h2>
+        <div class="filter-options">
+          <button class="filter-btn active" data-owner-filter="all">All</button>
+          <button class="filter-btn" data-owner-filter="active">Active</button>
+          <button class="filter-btn" data-owner-filter="banned">Banned</button>
+        </div>
+      </div>
+      <table class="owners-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Properties</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="ownersTable"></tbody>
+      </table>
+    </div>
+
+    <!-- Analytics Section -->
+    <div class="content-section" id="analyticsSection">
+      <div class="section-header">
+        <h2><i class="fas fa-chart-line"></i> Analytics Dashboard</h2>
+      </div>
+      <div class="analytics-grid">
+        <div class="chart-container">
+          <div class="chart-title">Listings by Status</div>
+          <div class="chart-placeholder" id="listingsChart">
+            <i class="fas fa-chart-pie" style="font-size: 3rem; margin-bottom: 10px;"></i>
+            <div>Listings distribution chart will appear here</div>
+          </div>
+        </div>
+        <div class="chart-container">
+          <div class="chart-title">Monthly Activity</div>
+          <div class="chart-placeholder" id="activityChart">
+            <i class="fas fa-chart-bar" style="font-size: 3rem; margin-bottom: 10px;"></i>
+            <div>Monthly activity chart will appear here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Log Section -->
+    <div class="content-section" id="activitySection">
+      <div class="section-header">
+        <h2><i class="fas fa-history"></i> Recent Activity Log</h2>
+      </div>
+      <div id="activityLog" style="color: var(--gray); text-align: center; padding: 40px;">
+        <i class="fas fa-history" style="font-size: 3rem; margin-bottom: 15px;"></i>
+        <p>Activity log will appear here</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Modal -->
+  <div class="modal" id="logoutModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-sign-out-alt"></i> Confirm Logout</h3>
+        <p>Are you sure you want to logout from the Admin dashboard?</p>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-confirm" id="confirmLogout">
+          <i class="fas fa-sign-out-alt"></i> Yes, Logout
+        </button>
+        <button class="modal-btn modal-cancel" id="cancelLogout">
+          <i class="fas fa-times"></i> Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Viewer Modal -->
+  <div class="modal image-viewer-modal" id="imageViewerModal">
+    <div class="modal-content" style="background: transparent; max-width: 90vw; width: auto; padding: 0;">
+      <div class="image-viewer-container">
+        <img id="viewerImage" src="" alt="Property Image">
+        <button class="image-viewer-close" onclick="closeImageViewer()"><i class="fas fa-times"></i></button>
+        <button class="image-viewer-nav prev" onclick="previousImage()"><i class="fas fa-chevron-left"></i></button>
+        <button class="image-viewer-nav next" onclick="nextImage()"><i class="fas fa-chevron-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ================= FIREBASE ================= */
+    const firebaseConfig = {
+      apiKey: "AIzaSyBWOFJN21yu4u4miNU3e64CvQkNCGZX_qU",
+      authDomain: "unistay-5e6b4.firebaseapp.com",
+      databaseURL: "https://unistay-5e6b4-default-rtdb.firebaseio.com",
+      projectId: "unistay-5e6b4",
+      storageBucket: "unistay-5e6b4.firebasestorage.app",
+      messagingSenderId: "551189171944",
+      appId: "1:551189171944:web:81f5f686f7d31a0a3a035d"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    /* ================= DOM ELEMENTS ================= */
+    const loadingOverlay = document.getElementById('loading');
+    const greetingElement = document.getElementById('greeting');
+    const currentDateElement = document.getElementById('currentDate');
+    const currentTimeElement = document.getElementById('currentTime');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const logoutModal = document.getElementById('logoutModal');
+    const confirmLogoutBtn = document.getElementById('confirmLogout');
+    const cancelLogoutBtn = document.getElementById('cancelLogout');
+    const adminNameElement = document.getElementById('adminName');
+    const userAvatarElement = document.getElementById('userAvatar');
+    const pendingCountElement = document.getElementById('pendingCount');
+    const bannedCountElement = document.getElementById('bannedCount');
+    const totalListingsElement = document.getElementById('totalListings');
+    const pendingListingsElement = document.getElementById('pendingListings');
+    const bannedOwnersElement = document.getElementById('bannedOwners');
+    const totalOwnersElement = document.getElementById('totalOwners');
+    const listingsGrid = document.getElementById('listingsGrid');
+    const ownersTable = document.getElementById('ownersTable');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    
+    const sections = {
+      listings: document.getElementById('listingsSection'),
+      owners: document.getElementById('ownersSection'),
+      analytics: document.getElementById('analyticsSection'),
+      activity: document.getElementById('activitySection')
+    };
+
+    let currentAdminData = null;
+    // Image viewer data
+    let currentImageUrls = [];
+    let currentImageIndex = 0;
+
+    /* ================= FIXED AUTHENTICATION ================= */
+    async function checkAuth() {
+      console.log("Checking admin authentication...");
+      showLoading();
+      
+      try {
+        const adminKey = localStorage.getItem('adminKey');
+        const adminEmail = localStorage.getItem('adminEmail');
+        
+        console.log("Stored session - Key:", adminKey, "Email:", adminEmail);
+        
+        if (!adminKey || !adminEmail) {
+          console.log("No session found, redirecting to login");
+          redirectToLogin();
+          return null;
+        }
+        
+        if (adminKey === '123456' && adminEmail === 'jesseegwuatu@gmail.com') {
+          console.log("CEO detected, redirecting to CEO dashboard");
+          window.location.href = 'ceo-dashboard.html';
+          return null;
+        }
+        
+        const adminSnapshot = await db.ref('admins/' + adminKey).once('value');
+        
+        if (!adminSnapshot.exists()) {
+          console.log("Admin key not found in database");
+          showNotification("Invalid session. Please login again.", "error");
+          clearSession();
+          redirectToLogin();
+          return null;
+        }
+        
+        const adminData = adminSnapshot.val();
+        console.log("Admin data found:", adminData);
+        
+        if (adminData.email !== adminEmail) {
+          console.log("Email mismatch");
+          showNotification("Session tampered. Please login again.", "error");
+          clearSession();
+          redirectToLogin();
+          return null;
+        }
+        
+        if (adminData.status !== 'approved') {
+          console.log("Admin not approved");
+          showNotification("Your admin account is not approved yet.", "error");
+          clearSession();
+          redirectToLogin();
+          return null;
+        }
+        
+        if (adminData.banned) {
+          console.log("Admin is banned");
+          showNotification("Your admin account has been suspended.", "error");
+          clearSession();
+          redirectToLogin();
+          return null;
+        }
+        
+        await db.ref('admins/' + adminKey).update({ lastLogin: Date.now() });
+        await logAdminAction(adminKey, 'LOGIN', 'Admin logged into dashboard');
+        
+        console.log("Admin authentication successful");
+        currentAdminData = adminData;
+        
+        adminNameElement.textContent = adminData.fullName || 'Admin User';
+        userAvatarElement.textContent = getInitials(adminData.fullName || 'AD');
+        
+        hideLoading();
+        return adminData;
+        
+      } catch (error) {
+        console.error("Auth check error:", error);
+        showNotification("Authentication error. Please login again.", "error");
+        clearSession();
+        redirectToLogin();
+        return null;
+      }
+    }
+
+    function getInitials(name) {
+      return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);
+    }
+
+    function redirectToLogin() {
+      window.location.href = "admin-login.html";
+    }
+
+    function clearSession() {
+      localStorage.removeItem('adminKey');
+      localStorage.removeItem('adminEmail');
+    }
+
+    /* ================= INITIALIZATION ================= */
+    async function init() {
+      console.log("Initializing Admin Dashboard...");
+      
+      try {
+        const admin = await checkAuth();
+        if (!admin) return;
+        
+        console.log("Admin Dashboard loaded for:", admin.email);
+        
+        updateDateTime();
+        setInterval(updateTime, 1000);
+        setupEventListeners();
+        await loadAllData();
+        
+        showSection('listings');
+        
+      } catch (error) {
+        console.error("Initialization error:", error);
+        showNotification("Failed to load dashboard", "error");
+        hideLoading();
+      }
+    }
+
+    function showLoading() {
+      loadingOverlay.classList.add('show');
+    }
+
+    function hideLoading() {
+      setTimeout(() => {
+        loadingOverlay.classList.remove('show');
+      }, 500);
+    }
+
+    /* ================= DATE & TIME ================= */
+    function updateDateTime() {
+      const now = new Date();
+      const hours = now.getHours();
+      
+      let greeting = "Good ";
+      if (hours < 12) greeting += "morning";
+      else if (hours < 18) greeting += "afternoon";
+      else greeting += "evening";
+      greetingElement.textContent = `${greeting}, Admin`;
+
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      currentDateElement.textContent = now.toLocaleDateString('en-US', options);
+    }
+
+    function updateTime() {
+      const now = new Date();
+      currentTimeElement.textContent = now.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+    }
+
+    /* ================= LOGOUT ================= */
+    logoutBtn.addEventListener('click', () => {
+      logoutModal.classList.add('show');
+    });
+
+    confirmLogoutBtn.addEventListener('click', async () => {
+      try {
+        showLoading();
+        
+        if (currentAdminData) {
+          await logAdminAction(currentAdminData.adminKey, 'LOGOUT', 'Admin logged out');
+        }
+        
+        clearSession();
+        
+        setTimeout(() => {
+          window.location.href = 'admin-login.html';
+        }, 500);
+        
+      } catch (error) {
+        console.error('Logout error:', error);
+        showNotification('Logout failed. Please try again.', 'error');
+        hideLoading();
+      }
+    });
+
+    cancelLogoutBtn.addEventListener('click', () => {
+      logoutModal.classList.remove('show');
+    });
+
+    logoutModal.addEventListener('click', (e) => {
+      if (e.target === logoutModal) {
+        logoutModal.classList.remove('show');
+      }
+    });
+
+    /* ================= NAVIGATION ================= */
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const section = link.getAttribute('data-section');
+        
+        navLinks.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        
+        showSection(section);
+      });
+    });
+
+    function showSection(section) {
+      Object.values(sections).forEach(sec => {
+        if (sec) sec.style.display = 'none';
+      });
+      
+      if (sections[section]) {
+        sections[section].style.display = 'block';
+      }
+    }
+
+    /* ================= FILTER ================= */
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filter = btn.getAttribute('data-filter') || btn.getAttribute('data-owner-filter');
+        
+        btn.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        if (btn.closest('#listingsSection')) {
+          filterListings(filter);
+        } else if (btn.closest('#ownersSection')) {
+          filterOwners(filter);
+        }
+      });
+    });
+
+    /* ================= LOAD ALL DATA ================= */
+    async function loadAllData() {
+      try {
+        await Promise.all([
+          loadStats(),
+          loadPropertyListings(),
+          loadPropertyOwners(),
+          loadAnalytics()
+        ]);
+        
+        console.log("All data loaded successfully");
+        
+      } catch (error) {
+        console.error('Error loading data:', error);
+        showNotification('Failed to load dashboard data', 'error');
+      }
+    }
+
+    /* ================= STATS ================= */
+    async function loadStats() {
+      try {
+        const [propertiesSnapshot, ownersSnapshot] = await Promise.all([
+          db.ref('properties').once('value'),
+          db.ref('propertyOwners').once('value')
+        ]);
+        
+        let totalListings = 0;
+        let pendingListings = 0;
+        
+        if (propertiesSnapshot.exists()) {
+          propertiesSnapshot.forEach(child => {
+            totalListings++;
+            const property = child.val();
+            if ((property.status || 'pending') === 'pending') pendingListings++;
+          });
+        }
+        
+        let totalOwners = 0;
+        let bannedOwners = 0;
+        
+        if (ownersSnapshot.exists()) {
+          ownersSnapshot.forEach(child => {
+            totalOwners++;
+            if (child.val().banned) bannedOwners++;
+          });
+        }
+        
+        totalListingsElement.textContent = totalListings;
+        pendingListingsElement.textContent = pendingListings;
+        pendingCountElement.textContent = pendingListings;
+        bannedOwnersElement.textContent = bannedOwners;
+        bannedCountElement.textContent = bannedOwners;
+        totalOwnersElement.textContent = totalOwners;
+        
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    /* ================= PROPERTY LISTINGS (with images) ================= */
+    async function loadPropertyListings() {
+      db.ref('properties').on('value', snapshot => {
+        if (!snapshot.exists()) {
+          listingsGrid.innerHTML = '<p style="color: var(--gray); text-align: center; padding: 40px;">No property listings found</p>';
+          return;
+        }
+        
+        const listings = [];
+        snapshot.forEach(child => {
+          const listing = child.val();
+          listing.id = child.key;
+          listings.push(listing);
+        });
+        
+        renderPropertyListings(listings);
+        filterListings('all');
+      });
+    }
+
+    function renderPropertyListings(listings) {
+      listingsGrid.innerHTML = '';
+      
+      if (listings.length === 0) {
+        listingsGrid.innerHTML = '<p style="color: var(--gray); text-align: center; padding: 40px;">No property listings found</p>';
+        return;
+      }
+      
+      listings.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      
+      listings.forEach(listing => {
+        const card = document.createElement('div');
+        card.className = 'listing-card';
+        card.setAttribute('data-status', listing.status || 'pending');
+        card.setAttribute('data-id', listing.id);
+        
+        const status = listing.status || 'pending';
+        const statusClass = `status-${status}`;
+        const statusText = status.charAt(0).toUpperCase() + status.slice(1);
+        
+        const ownerName = listing.ownerName || 'Unknown Owner';
+        const ownerEmail = listing.ownerEmail || 'N/A';
+        const ownerPhone = listing.ownerPhone || 'N/A';
+        const location = listing.location || 'Location not specified';
+        const price = listing.price || '0';
+        const bedrooms = listing.bedrooms || 'N/A';
+        const bathrooms = listing.bathrooms || 'N/A';
+        const description = listing.description || 'No description provided';
+        
+        // Handle multiple images
+        const imageUrls = listing.imageUrls && Array.isArray(listing.imageUrls) ? listing.imageUrls : [];
+        const hasImages = imageUrls.length > 0;
+        const firstImage = hasImages ? imageUrls[0] : null;
+        const remainingImages = imageUrls.slice(1);
+        
+        let imagesHtml = '';
+        if (hasImages) {
+          imagesHtml = `
+            <div class="listing-images">
+              <div class="listing-image-main">
+                <img src="${firstImage}" alt="${listing.title}" onclick="event.stopPropagation(); openImageViewer(${JSON.stringify(imageUrls)}, 0)">
+              </div>
+              <div class="listing-thumbnails">
+                ${remainingImages.slice(0, 3).map((img, idx) => `
+                  <img src="${img}" alt="thumbnail" onclick="event.stopPropagation(); openImageViewer(${JSON.stringify(imageUrls)}, ${idx+1})">
+                `).join('')}
+                ${remainingImages.length > 3 ? `
+                  <div class="thumbnail-more" onclick="event.stopPropagation(); openImageViewer(${JSON.stringify(imageUrls)}, 3)">
+                    +${remainingImages.length - 3}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        } else {
+          imagesHtml = `
+            <div class="listing-images">
+              <div class="listing-image-main" style="background: rgba(255,255,255,0.05); height: 150px; display: flex; align-items: center; justify-content: center; border-radius: var(--border-radius-sm);">
+                <i class="fas fa-image" style="font-size: 2rem; color: var(--gray);"></i>
+                <span style="margin-left: 8px; color: var(--gray);">No images</span>
+              </div>
+            </div>
+          `;
+        }
+        
+        card.innerHTML = `
+          <div class="listing-header">
+            <div>
+              <div class="listing-title">${listing.title || 'Untitled Property'}</div>
+              <div class="status-badge ${statusClass}">${statusText}</div>
+            </div>
+            <div class="listing-price">₦${price}/month</div>
+          </div>
+          <div class="listing-details" id="details-${listing.id}">
+            <p><i class="fas fa-user"></i> <strong>Owner:</strong> ${ownerName}</p>
+            <p><i class="fas fa-envelope"></i> <strong>Email:</strong> ${ownerEmail}</p>
+            <p><i class="fas fa-phone"></i> <strong>Phone:</strong> ${ownerPhone}</p>
+            <p><i class="fas fa-map-marker-alt"></i> <strong>Location:</strong> ${location}</p>
+            <p><i class="fas fa-bed"></i> <strong>Bedrooms:</strong> ${bedrooms} • <i class="fas fa-bath"></i> <strong>Bathrooms:</strong> ${bathrooms}</p>
+            <p><i class="fas fa-file-alt"></i> <strong>Description:</strong> ${description}</p>
+            ${imagesHtml}
+            <div class="listing-actions" id="actions-${listing.id}">
+              ${status === 'pending' ? `
+                <button class="action-btn approve-btn" onclick="approveListing('${listing.id}', '${ownerEmail}')">
+                  <i class="fas fa-check"></i> Approve
+                </button>
+                <button class="action-btn reject-btn" onclick="rejectListing('${listing.id}', '${ownerEmail}')">
+                  <i class="fas fa-times"></i> Reject
+                </button>
+              ` : ''}
+              ${status === 'rejected' ? `
+                <button class="action-btn unreject-btn" onclick="unrejectListing('${listing.id}', '${ownerEmail}')">
+                  <i class="fas fa-undo"></i> Un-Reject
+                </button>
+              ` : ''}
+              ${status === 'approved' ? `
+                <button class="action-btn reject-btn" onclick="rejectListing('${listing.id}', '${ownerEmail}')">
+                  <i class="fas fa-ban"></i> Hide Listing
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        
+        // Click to expand/collapse
+        card.addEventListener('click', (e) => {
+          if (!e.target.closest('.action-btn') && !e.target.closest('.listing-images') && !e.target.closest('.listing-thumbnails')) {
+            const details = card.querySelector('.listing-details');
+            const actions = card.querySelector('.listing-actions');
+            
+            card.classList.toggle('expanded');
+            details.classList.toggle('expanded');
+            actions.classList.toggle('show');
+          }
+        });
+        
+        listingsGrid.appendChild(card);
+      });
+    }
+
+    function filterListings(filter) {
+      const cards = listingsGrid.querySelectorAll('.listing-card');
+      
+      cards.forEach(card => {
+        if (filter === 'all' || card.getAttribute('data-status') === filter) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    /* ================= LISTING ACTIONS ================= */
+    async function approveListing(listingId, ownerEmail) {
+      try {
+        showLoading();
+        await db.ref(`properties/${listingId}`).update({
+          status: 'approved',
+          approvedAt: Date.now(),
+          approvedBy: currentAdminData.adminKey,
+          visibleToStudents: true
+        });
+        await logAdminAction(currentAdminData.adminKey, 'APPROVE_LISTING', 
+          `Approved property listing ${listingId} from owner ${ownerEmail}`);
+        showNotification('Property listing approved!', 'success');
+        await loadStats();
+        hideLoading();
+      } catch (error) {
+        console.error('Error approving listing:', error);
+        showNotification('Failed to approve listing', 'error');
+        hideLoading();
+      }
+    }
+
+    async function rejectListing(listingId, ownerEmail) {
+      try {
+        showLoading();
+        await db.ref(`properties/${listingId}`).update({
+          status: 'rejected',
+          rejectedAt: Date.now(),
+          rejectedBy: currentAdminData.adminKey,
+          visibleToStudents: false
+        });
+        await logAdminAction(currentAdminData.adminKey, 'REJECT_LISTING', 
+          `Rejected property listing ${listingId} from owner ${ownerEmail}`);
+        showNotification('Property listing rejected', 'warning');
+        await loadStats();
+        hideLoading();
+      } catch (error) {
+        console.error('Error rejecting listing:', error);
+        showNotification('Failed to reject listing', 'error');
+        hideLoading();
+      }
+    }
+
+    async function unrejectListing(listingId, ownerEmail) {
+      try {
+        showLoading();
+        await db.ref(`properties/${listingId}`).update({
+          status: 'pending',
+          rejectedAt: null,
+          rejectedBy: null,
+          visibleToStudents: false
+        });
+        await logAdminAction(currentAdminData.adminKey, 'UNREJECT_LISTING', 
+          `Un-rejected property listing ${listingId} from owner ${ownerEmail}`);
+        showNotification('Listing status reverted to pending', 'info');
+        await loadStats();
+        hideLoading();
+      } catch (error) {
+        console.error('Error un-rejecting listing:', error);
+        showNotification('Failed to update listing', 'error');
+        hideLoading();
+      }
+    }
+
+    /* ================= PROPERTY OWNERS ================= */
+    async function loadPropertyOwners() {
+      db.ref('propertyOwners').on('value', snapshot => {
+        if (!snapshot.exists()) {
+          ownersTable.innerHTML = '十大<td colspan="6" style="text-align: center; color: var(--gray); padding: 40px;">No property owners found</td></tr>';
+          return;
+        }
+        
+        const owners = [];
+        snapshot.forEach(child => {
+          const owner = child.val();
+          owner.id = child.key;
+          owners.push(owner);
+        });
+        
+        renderPropertyOwners(owners);
+        filterOwners('all');
+      });
+    }
+
+    async function renderPropertyOwners(owners) {
+      ownersTable.innerHTML = '';
+      
+      if (owners.length === 0) {
+        ownersTable.innerHTML = '十大<td colspan="6" style="text-align: center; color: var(--gray); padding: 40px;">No property owners found</td></tr>';
+        return;
+      }
+      
+      owners.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
+      
+      for (const owner of owners) {
+        let propertiesCount = 0;
+        const propertiesSnapshot = await db.ref('properties').orderByChild('ownerId').equalTo(owner.id).once('value');
+        if (propertiesSnapshot.exists()) {
+          propertiesCount = Object.keys(propertiesSnapshot.val()).length;
+        }
+        
+        const row = document.createElement('tr');
+        const status = owner.banned ? 'banned' : 'active';
+        const statusClass = `status-${status}`;
+        const statusText = owner.banned ? 'Banned' : 'Active';
+        
+        row.innerHTML = `
+          <td>${owner.fullName || 'N/A'}</td>
+          <td>${owner.email || 'N/A'}</td>
+          <td>${owner.phone || 'N/A'}</td>
+          <td>${propertiesCount}</td>
+          <td><span class="owner-status ${statusClass}">${statusText}</span></td>
+          <td>
+            <div class="owner-actions">
+              ${!owner.banned ? `
+                <button class="ban-btn" onclick="banOwner('${owner.id}', '${owner.email}', '${owner.fullName}')">
+                  <i class="fas fa-ban"></i> Ban
+                </button>
+              ` : `
+                <button class="unban-btn" onclick="unbanOwner('${owner.id}', '${owner.email}', '${owner.fullName}')">
+                  <i class="fas fa-check-circle"></i> Unban
+                </button>
+              `}
+            </div>
+          </td>
+        `;
+        
+        ownersTable.appendChild(row);
+      }
+    }
+
+    function filterOwners(filter) {
+      const rows = ownersTable.querySelectorAll('tr');
+      rows.forEach(row => {
+        if (filter === 'all') {
+          row.style.display = '';
+        } else if (filter === 'active') {
+          const statusElement = row.querySelector('.owner-status');
+          row.style.display = statusElement && statusElement.textContent === 'Active' ? '' : 'none';
+        } else if (filter === 'banned') {
+          const statusElement = row.querySelector('.owner-status');
+          row.style.display = statusElement && statusElement.textContent === 'Banned' ? '' : 'none';
+        }
+      });
+    }
+
+    async function banOwner(ownerId, ownerEmail, ownerName) {
+      if (confirm(`Are you sure you want to ban ${ownerName} (${ownerEmail})? This will prevent them from creating new listings.`)) {
+        try {
+          showLoading();
+          await db.ref(`propertyOwners/${ownerId}`).update({
+            banned: true,
+            bannedAt: Date.now(),
+            bannedBy: currentAdminData.adminKey
+          });
+          const propertiesSnapshot = await db.ref('properties').orderByChild('ownerId').equalTo(ownerId).once('value');
+          if (propertiesSnapshot.exists()) {
+            const updates = {};
+            propertiesSnapshot.forEach(child => {
+              updates[`properties/${child.key}/visibleToStudents`] = false;
+              updates[`properties/${child.key}/banned`] = true;
+            });
+            await db.ref().update(updates);
+          }
+          await logAdminAction(currentAdminData.adminKey, 'BAN_OWNER', 
+            `Banned property owner ${ownerName} (${ownerEmail})`);
+          showNotification('Property owner banned successfully', 'success');
+          await loadStats();
+          hideLoading();
+        } catch (error) {
+          console.error('Error banning owner:', error);
+          showNotification('Failed to ban owner', 'error');
+          hideLoading();
+        }
+      }
+    }
+
+    async function unbanOwner(ownerId, ownerEmail, ownerName) {
+      if (confirm(`Are you sure you want to unban ${ownerName} (${ownerEmail})?`)) {
+        try {
+          showLoading();
+          await db.ref(`propertyOwners/${ownerId}`).update({
+            banned: false,
+            bannedAt: null,
+            bannedBy: null
+          });
+          const propertiesSnapshot = await db.ref('properties').orderByChild('ownerId').equalTo(ownerId).once('value');
+          if (propertiesSnapshot.exists()) {
+            const updates = {};
+            propertiesSnapshot.forEach(child => {
+              const property = child.val();
+              if (property.status === 'approved') {
+                updates[`properties/${child.key}/visibleToStudents`] = true;
+                updates[`properties/${child.key}/banned`] = false;
+              }
+            });
+            if (Object.keys(updates).length > 0) {
+              await db.ref().update(updates);
+            }
+          }
+          await logAdminAction(currentAdminData.adminKey, 'UNBAN_OWNER', 
+            `Unbanned property owner ${ownerName} (${ownerEmail})`);
+          showNotification('Property owner unbanned successfully', 'success');
+          await loadStats();
+          hideLoading();
+        } catch (error) {
+          console.error('Error unbanning owner:', error);
+          showNotification('Failed to unban owner', 'error');
+          hideLoading();
+        }
+      }
+    }
+
+    /* ================= ANALYTICS ================= */
+    async function loadAnalytics() {
+      console.log("Analytics loaded");
+    }
+
+    /* ================= ADMIN ACTION LOGGING ================= */
+    async function logAdminAction(adminKey, actionType, description) {
+      try {
+        const logData = {
+          adminKey: adminKey,
+          adminEmail: currentAdminData.email,
+          adminName: currentAdminData.fullName,
+          actionType: actionType,
+          description: description,
+          timestamp: Date.now(),
+          ipAddress: await getIPAddress()
+        };
+        await db.ref('adminLogs').push(logData);
+      } catch (error) {
+        console.error('Error logging admin action:', error);
+      }
+    }
+
+    async function getIPAddress() {
+      try {
+        const response = await fetch('https://api.ipify.org?format=json');
+        const data = await response.json();
+        return data.ip;
+      } catch (error) {
+        return 'Unknown';
+      }
+    }
+
+    /* ================= IMAGE VIEWER ================= */
+    function openImageViewer(urls, startIndex) {
+      if (!urls || urls.length === 0) return;
+      currentImageUrls = urls;
+      currentImageIndex = startIndex;
+      const viewer = document.getElementById('imageViewerModal');
+      const img = document.getElementById('viewerImage');
+      img.src = urls[startIndex];
+      viewer.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeImageViewer() {
+      const viewer = document.getElementById('imageViewerModal');
+      viewer.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+
+    function nextImage() {
+      if (currentImageUrls.length === 0) return;
+      currentImageIndex = (currentImageIndex + 1) % currentImageUrls.length;
+      document.getElementById('viewerImage').src = currentImageUrls[currentImageIndex];
+    }
+
+    function previousImage() {
+      if (currentImageUrls.length === 0) return;
+      currentImageIndex = (currentImageIndex - 1 + currentImageUrls.length) % currentImageUrls.length;
+      document.getElementById('viewerImage').src = currentImageUrls[currentImageIndex];
+    }
+
+    /* ================= NOTIFICATION ================= */
+    function showNotification(message, type) {
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        background: ${type === 'success' ? 'rgba(16, 185, 129, 0.9)' : 
+                     type === 'error' ? 'rgba(239, 68, 68, 0.9)' : 
+                     type === 'warning' ? 'rgba(245, 158, 11, 0.9)' : 'rgba(99, 102, 241, 0.9)'};
+        color: white;
+        border-radius: 10px;
+        z-index: 1000;
+        font-weight: 500;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        animation: slideIn 0.3s ease;
+      `;
+      
+      notification.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 
+                         type === 'error' ? 'exclamation-circle' : 
+                         type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+        ${message}
+      `;
+      
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => {
+          if (notification.parentElement) notification.remove();
+        }, 300);
+      }, 3000);
+    }
+
+    /* ================= EVENT LISTENERS ================= */
+    function setupEventListeners() {
+      // Close image viewer on background click
+      const viewer = document.getElementById('imageViewerModal');
+      viewer.addEventListener('click', (e) => {
+        if (e.target === viewer) closeImageViewer();
+      });
+      
+      // Close modals with Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (viewer.classList.contains('show')) closeImageViewer();
+          if (logoutModal.classList.contains('show')) logoutModal.classList.remove('show');
+        }
+      });
+    }
+
+    /* ================= START ================= */
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
